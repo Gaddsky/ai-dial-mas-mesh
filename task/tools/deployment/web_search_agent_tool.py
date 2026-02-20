@@ -5,10 +5,14 @@ from task.tools.deployment.base_agent_tool import BaseAgentTool
 
 class WebSearchAgentTool(BaseAgentTool):
 
-    #TODO:
-    # Provide implementations of deployment_name (in core config), name, description and parameters.
-    # Don't forget to mark them as @property
-    # Parameters:
-    #   - prompt: string. Required.
-    #   - propagate_history: boolean
-    raise NotImplementedError()
+    @property
+    def deployment_name(self) -> str:
+        return "web-search-agent"
+
+    @property
+    def description(self) -> str:
+        return (
+            "An agent that conducts advanced web searches "
+            "for up-to-date information, verifies facts, "
+            "and synthesizes data from multiple sources."
+        )

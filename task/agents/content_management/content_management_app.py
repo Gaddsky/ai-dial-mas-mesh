@@ -11,17 +11,23 @@ from task.tools.deployment.calculations_agent_tool import CalculationsAgentTool
 from task.tools.deployment.web_search_agent_tool import WebSearchAgentTool
 from task.utils.constants import DIAL_ENDPOINT, DEPLOYMENT_NAME
 
-#TODO:
-# 1. Create ContentManagementApplication class and extend ChatCompletion
-# 2. As a tools for ContentManagementAgent you need to provide:
-#   - FileContentExtractionTool
-#   - RagTool
-#   - CalculationsAgentTool (MAS Mesh)
-#   - WebSearchAgentTool (MAS Mesh)
-# 3. Override the chat_completion method of ChatCompletion, create Choice and call ContentManagementAgent
-# ---
-# 4. Create DIALApp with deployment_name `content-managemen-agent` (the same as in the core config) and impl is instance
-#    of the ContentManagementApplication
-# 5. Add starter with DIALApp, port is 5002 (see core config)
 
-raise NotImplementedError()
+class ContentManagementApplication(ChatCompletion):
+    async def chat_completion(self, request: Request, response: Response) -> None:
+        tools = [
+            FileContentExtractionTool(DIAL_ENDPOINT),
+            RagTool(DIAL_ENDPOINT, DEPLOYMENT_NAME, DocumentCache.create()),
+            WebSearchAgentTool(DIAL_ENDPOINT),
+            CalculationsAgentTool(DIAL_ENDPOINT),
+        ]
+        with response.create_single_choice() as choice:
+            await ContentManagementAgent(DIAL_ENDPOINT, tools).handle_request(DEPLOYMENT_NAME, choice, request, response)
+
+
+app = DIALApp()
+agent_app = ContentManagementApplication()
+app.add_chat_completion(deployment_name="content-management-agent", impl=agent_app)
+
+
+if __name__ == "__main__":
+    uvicorn.run(app, port=5002, host="0.0.0.0")

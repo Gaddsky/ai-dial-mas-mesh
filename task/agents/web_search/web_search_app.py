@@ -14,14 +14,25 @@ from task.utils.constants import DIAL_ENDPOINT, DEPLOYMENT_NAME
 
 _DDG_MCP_URL = os.getenv('DDG_MCP_URL', "http://localhost:8051/mcp")
 
-#TODO:
-# 1. Create WebSearchApplication class and extend ChatCompletion
-# 2. As a tools for WebSearchAgent you need to provide:
-#   - MCP tools by _DDG_MCP_URL
-#   - CalculationsAgentTool (MAS Mesh)
-#   - ContentManagementAgentTool (MAS Mesh)
-# 3. Override the chat_completion method of ChatCompletion, create Choice and call WebSearchAgent
-# ---
-# 4. Create DIALApp with deployment_name `web-search-agent` (the same as in the core config) and impl is instance
-#    of the WebSearchApplication
-# 5. Add starter with DIALApp, port is 5003 (see core config)
+
+class WebSearchApplication(ChatCompletion):
+    async def chat_completion(self, request: Request, response: Response) -> None:
+        tools: list[BaseTool] = [
+            CalculationsAgentTool(DIAL_ENDPOINT),
+            ContentManagementAgentTool(DIAL_ENDPOINT),
+        ]
+        mcp_client = await MCPClient.create(_DDG_MCP_URL)
+        for mcp_tool_model in await mcp_client.get_tools():
+            tools.append(MCPTool(mcp_client, mcp_tool_model))
+
+        with response.create_single_choice() as choice:
+            await WebSearchAgent(DIAL_ENDPOINT, tools).handle_request(DEPLOYMENT_NAME, choice, request, response)
+
+
+app = DIALApp()
+agent_app = WebSearchApplication()
+app.add_chat_completion(deployment_name="web-search-agent", impl=agent_app)
+
+
+if __name__ == "__main__":
+    uvicorn.run(app, port=5003, host="0.0.0.0")

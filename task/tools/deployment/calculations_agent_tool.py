@@ -5,11 +5,14 @@ from task.tools.deployment.base_agent_tool import BaseAgentTool
 
 class CalculationsAgentTool(BaseAgentTool):
 
-    #TODO:
-    # Provide implementations of deployment_name (in core config), name, description and parameters.
-    # Don't forget to mark them as @property
-    # Parameters:
-    #   - prompt: string. Required.
-    #   - propagate_history: boolean
-    raise NotImplementedError()
+    @property
+    def deployment_name(self) -> str:
+        return "calculations-agent"
 
+    @property
+    def description(self) -> str:
+        return (
+            "An agent capable of performing calculations, "
+            "executing Python code using the Python Code Interpreter "
+            "tool, and generating bar charts from data."
+        )
